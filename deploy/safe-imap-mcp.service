@@ -1,0 +1,36 @@
+[Unit]
+Description=safe-imap-mcp (read-only IMAP MCP server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=safe-imap-mcp
+Group=safe-imap-mcp
+WorkingDirectory=/opt/safe-imap-mcp
+ExecStart=/usr/bin/node /opt/safe-imap-mcp/dist/server.js
+# KEY=VALUE file, mode 0600, owned by root. No shell expansion happens here.
+EnvironmentFile=/etc/safe-imap-mcp/env
+# Secrets as files (systemd >= 247): read them via *_FILE=%d/<name>
+# LoadCredential=imap_business_password:/etc/safe-imap-mcp/imap_business_password
+StateDirectory=safe-imap-mcp
+Restart=on-failure
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

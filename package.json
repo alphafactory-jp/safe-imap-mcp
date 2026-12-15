@@ -1,0 +1,42 @@
+{
+  "name": "safe-imap-mcp",
+  "version": "0.1.0",
+  "description": "Read-only IMAP MCP server (optional drafts) for remote use over Streamable HTTP with built-in OAuth",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "node dist/server.js",
+    "hash-password": "node dist/scripts/hash-password.js",
+    "test": "node --test dist/test/*.test.js",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "imapflow": "^2.15.0",
+    "mailparser": "^3.15.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "safe-imap-mcp": "dist/server.js"
+  },
+  "keywords": [
+    "mcp",
+    "imap",
+    "email",
+    "claude",
+    "read-only"
+  ]
+}

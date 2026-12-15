@@ -1,0 +1,7 @@
+# TLS reverse proxy with automatic certificates (Caddy).
+mail-mcp.example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:8787
+	# Optional: only allow Anthropic's published egress ranges to reach /mcp.
+	# See https://docs.anthropic.com/en/api/ip-addresses
+}
