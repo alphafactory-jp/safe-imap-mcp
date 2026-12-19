@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File deploy\windows\install-task.ps1
 
 タスク スケジューラに `safe-imap-mcp` が登録されます。ログオンしていなくても起動し（Windows のパスワードは保存しません）、止まったら 1 分後に再起動します。削除は `Unregister-ScheduledTask -TaskName safe-imap-mcp`。
 
-設定を変えたら `Restart-ScheduledTask` ではなく、`Stop-ScheduledTask safe-imap-mcp; Start-ScheduledTask safe-imap-mcp` で再起動します。
+設定を変えたら、管理者の PowerShell で `powershell -ExecutionPolicy Bypass -File deploy\windows\restart.ps1` を実行します。タスクだけを止めると node.exe が残って古い設定のまま動き続けることがあるので、このスクリプトで node もまとめて止めてから起動し、応答まで確認します。
 
 ## 7. claude.ai に登録
 
