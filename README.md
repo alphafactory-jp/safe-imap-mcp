@@ -120,7 +120,7 @@ set -a; . /etc/safe-imap-mcp/env; set +a
 npm start
 ```
 
-常駐させる場合は `deploy/safe-imap-mcp.service`（systemd、権限を絞った設定入り）か `Dockerfile` を使います。TLS は `deploy/Caddyfile` のように前段で終端するのが簡単です。
+Windows で常時起動する場合は [docs/windows.md](docs/windows.md)（タスク スケジューラ + Tailscale Funnel）。Linux で常駐させる場合は `deploy/safe-imap-mcp.service`（systemd、権限を絞った設定入り）か `Dockerfile` を使います。TLS は `deploy/Caddyfile` のように前段で終端するのが簡単です。
 
 ### 4. claude.ai に追加する
 

@@ -33,6 +33,8 @@ export interface Config {
   publicUrl: URL;
   host: string;
   port: number;
+  /** Extra Host header values accepted (in addition to MCP_PUBLIC_URL's host). */
+  extraAllowedHosts: string[];
   tlsCert?: string;
   tlsKey?: string;
   trustProxy: string | boolean | number;
@@ -84,7 +86,7 @@ function int(name: string, fallback: number): number {
 /** Read a secret either from NAME or from the file named in NAME_FILE. */
 function secret(name: string): string | undefined {
   const file = env(`${name}_FILE`);
-  if (file) return readFileSync(file, 'utf8').replace(/\r?\n$/, '');
+  if (file) return readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r?\n$/, '');
   return env(name);
 }
 
@@ -114,7 +116,7 @@ function accountPassword(id: string): string | undefined {
   // IMAP_PASSWORD_DIR=/path → reads /path/imap_<id>_password
   const dir = env('IMAP_PASSWORD_DIR');
   const file = dir ? join(dir, `imap_${id}_password`) : undefined;
-  if (file && existsSync(file)) return readFileSync(file, 'utf8').replace(/\r?\n$/, '');
+  if (file && existsSync(file)) return readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r?\n$/, '');
   return undefined;
 }
 
@@ -177,6 +179,7 @@ export function loadConfig(): Config {
     publicUrl,
     host: env('MCP_HOST', '127.0.0.1')!,
     port: int('MCP_PORT', 8787),
+    extraAllowedHosts: list('MCP_ALLOWED_HOSTS') ?? [],
     tlsCert: tlsCertFile ? readFileSync(tlsCertFile, 'utf8') : undefined,
     tlsKey: tlsKeyFile ? readFileSync(tlsKeyFile, 'utf8') : undefined,
     trustProxy,

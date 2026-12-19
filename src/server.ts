@@ -38,7 +38,7 @@ const provider = new OwnerOAuthProvider({
   refreshTokenTtlSec: config.refreshTokenTtlSec,
 });
 
-const app = createMcpExpressApp({ host: config.host, allowedHosts: [config.publicUrl.hostname] });
+const app = createMcpExpressApp({ host: config.host, allowedHosts: [config.publicUrl.hostname, ...config.extraAllowedHosts] });
 app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
 
