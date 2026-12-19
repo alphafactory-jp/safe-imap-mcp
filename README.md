@@ -77,6 +77,22 @@ IMAP_PERSONAL_USER=me@example.com
 IMAP_PERSONAL_PASSWORD_FILE=/run/secrets/imap_personal_password
 ```
 
+**アカウントが多いとき**: 同じサーバーなら、共通の設定を `IMAP_DEFAULT_*` にまとめ、パスワードはフォルダに `imap_<ID>_password` という名前で置けば、アカウントごとには `USER` だけ書けば済みます。アカウントごとの設定があればそちらが優先です（`USER` とパスワードは共通にできません）。
+
+```ini
+IMAP_ACCOUNTS=business,personal,gps_support,shop
+IMAP_DEFAULT_HOST=imap.example.com
+IMAP_DEFAULT_PORT=993
+IMAP_PASSWORD_DIR=/etc/safe-imap-mcp/passwords   # imap_business_password などを置く
+IMAP_BUSINESS_USER=info@example.com
+IMAP_PERSONAL_USER=me@example.com
+IMAP_GPS_SUPPORT_USER=support@example.com
+IMAP_SHOP_USER=shop@example.com
+IMAP_SHOP_HOST=imap.other.example.net            # ここだけ別サーバー
+```
+
+共通にできるのは `HOST` `PORT` `TLS_REJECT_UNAUTHORIZED` `CA_FILE` `TLS_SERVERNAME` `DRAFTS_MAILBOX` `ALLOWED_MAILBOXES` です。
+
 主な任意設定（全部は `.env.example`）:
 
 | 変数 | 既定 | 説明 |

@@ -3,7 +3,8 @@
  * Secrets (IMAP passwords, owner password hash) are never accepted as CLI
  * arguments, and are never logged.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface AccountConfig {
   /** Short id used in tool calls, e.g. "business" or "personal". */
@@ -93,25 +94,59 @@ function list(name: string): string[] | undefined {
   return v.split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * Per-account settings fall back to IMAP_DEFAULT_<KEY>, so many accounts on
+ * the same server only need USER (and a password) each. USER and PASSWORD
+ * never fall back.
+ */
+const SHARED_KEYS = ['HOST', 'PORT', 'TLS_REJECT_UNAUTHORIZED', 'CA_FILE', 'TLS_SERVERNAME', 'DRAFTS_MAILBOX', 'ALLOWED_MAILBOXES'];
+
+function accountEnv(id: string, key: string): string | undefined {
+  const own = env(`IMAP_${id.toUpperCase()}_${key}`);
+  if (own !== undefined || !SHARED_KEYS.includes(key)) return own;
+  return env(`IMAP_DEFAULT_${key}`);
+}
+
+function accountPassword(id: string): string | undefined {
+  const p = `IMAP_${id.toUpperCase()}_PASSWORD`;
+  const own = secret(p);
+  if (own) return own;
+  // IMAP_PASSWORD_DIR=/path → reads /path/imap_<id>_password
+  const dir = env('IMAP_PASSWORD_DIR');
+  const file = dir ? join(dir, `imap_${id}_password`) : undefined;
+  if (file && existsSync(file)) return readFileSync(file, 'utf8').replace(/\r?\n$/, '');
+  return undefined;
+}
+
 function loadAccount(id: string, draftsDefault: boolean): AccountConfig {
   const p = `IMAP_${id.toUpperCase()}_`;
-  const caFile = env(`${p}CA_FILE`);
-  const password = secret(`${p}PASSWORD`);
-  if (!password) throw new Error(`Missing ${p}PASSWORD or ${p}PASSWORD_FILE`);
-  const user = required(`${p}USER`);
+  const get = (key: string) => accountEnv(id, key);
+  const password = accountPassword(id);
+  if (!password) throw new Error(`Missing password for "${id}": set ${p}PASSWORD_FILE, ${p}PASSWORD, or put imap_${id}_password in IMAP_PASSWORD_DIR`);
+  const user = get('USER');
+  if (!user) throw new Error(`Missing ${p}USER`);
+  const host = get('HOST');
+  if (!host) throw new Error(`Missing ${p}HOST (or IMAP_DEFAULT_HOST)`);
+  const portRaw = get('PORT');
+  const port = portRaw ? Number.parseInt(portRaw, 10) : 993;
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error(`${p}PORT must be a port number`);
+  const reject = get('TLS_REJECT_UNAUTHORIZED');
+  const drafts = get('ENABLE_DRAFTS');
+  const caFile = get('CA_FILE');
+  const allowed = get('ALLOWED_MAILBOXES');
   return {
     id,
-    host: required(`${p}HOST`),
-    port: int(`${p}PORT`, 993),
+    host,
+    port,
     user,
     password,
-    rejectUnauthorized: bool(`${p}TLS_REJECT_UNAUTHORIZED`, true),
+    rejectUnauthorized: reject === undefined ? true : /^(1|true|yes|on)$/i.test(reject),
     ca: caFile ? readFileSync(caFile, 'utf8') : undefined,
-    servername: env(`${p}TLS_SERVERNAME`),
-    draftsMailbox: env(`${p}DRAFTS_MAILBOX`),
-    draftsEnabled: bool(`${p}ENABLE_DRAFTS`, draftsDefault),
-    fromAddress: env(`${p}FROM`, user)!,
-    allowedMailboxes: list(`${p}ALLOWED_MAILBOXES`),
+    servername: get('TLS_SERVERNAME'),
+    draftsMailbox: get('DRAFTS_MAILBOX'),
+    draftsEnabled: drafts === undefined ? draftsDefault : /^(1|true|yes|on)$/i.test(drafts),
+    fromAddress: get('FROM') ?? user,
+    allowedMailboxes: allowed ? allowed.split(',').map((x) => x.trim()).filter(Boolean) : undefined,
   };
 }
 
@@ -126,7 +161,9 @@ export function loadConfig(): Config {
   if (!ids || ids.length === 0) throw new Error('IMAP_ACCOUNTS is required, e.g. IMAP_ACCOUNTS=business,personal');
   for (const id of ids) {
     if (!/^[a-z][a-z0-9_]{0,31}$/.test(id)) throw new Error(`Invalid account id "${id}" (use lowercase letters, digits, _)`);
+    if (id === 'default') throw new Error('"default" is reserved for IMAP_DEFAULT_* settings');
   }
+  if (new Set(ids).size !== ids.length) throw new Error('IMAP_ACCOUNTS has duplicate ids');
   const draftsDefault = bool('ENABLE_DRAFTS', false);
 
   const tlsCertFile = env('TLS_CERT_FILE');
