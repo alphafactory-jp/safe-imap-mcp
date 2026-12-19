@@ -26,6 +26,9 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir ("server-{0:yyyyMMdd}.log" -f (Get-Date))
 
 Set-Location $AppDir
-# Audit/info logs go to stderr; append both streams to a daily log file.
-& node dist/server.js 2>&1 | ForEach-Object { "$_" } | Add-Content -LiteralPath $log -Encoding UTF8
+# Node writes its logs (and startup errors) to stderr. Windows PowerShell 5.1
+# turns stderr lines into error records, which would abort the script under
+# 'Stop', so relax it here. Show each line on screen and append it to the log.
+$ErrorActionPreference = 'Continue'
+& node dist/server.js 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log -Append
 exit $LASTEXITCODE
