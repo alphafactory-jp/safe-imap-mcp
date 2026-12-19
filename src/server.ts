@@ -42,7 +42,12 @@ const app = createMcpExpressApp({ host: config.host, allowedHosts: [config.publi
 app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
 
-const redirectOrigins = [...new Set(config.allowedRedirectUris.map((u) => new URL(u).origin))].join(' ');
+// The consent form redirects to the client's callback, so CSP form-action must
+// allow those origins (and any loopback port when loopback redirects are on).
+const redirectOrigins = [
+  ...new Set(config.allowedRedirectUris.map((u) => new URL(u).origin)),
+  ...(config.allowLoopbackRedirects ? ['http://localhost:*', 'http://127.0.0.1:*', 'http://[::1]:*'] : []),
+].join(' ');
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
